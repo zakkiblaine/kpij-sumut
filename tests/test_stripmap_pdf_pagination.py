@@ -15,6 +15,12 @@ class StripmapPdfPaginationTests(unittest.TestCase):
         self.assertIn("end=Number(x.to)*10,clipStart=Math.max(start,pageStart),clipEnd=Math.min(end,pageEnd)", SOURCE)
         self.assertIn("function downloadPdf(){const pdf=makePdfPages()", SOURCE)
 
+    def test_screen_and_pdf_stripmaps_draw_dashed_100m_boundaries(self):
+        self.assertIn(".track::after", SOURCE)
+        self.assertIn("var(--station-step)", SOURCE)
+        self.assertIn("--station-step:${1000/maxSta}%", SOURCE)
+        self.assertIn("window.STRIPMAP_PDF.hundredMeterSeparators", SOURCE)
+
     def test_pdf_shows_direct_video_urls_side_by_side_and_legend_below_lanes(self):
         self.assertIn("label:`${lane}: ${item.url}`", SOURCE)
         self.assertIn("addVideoLinks(480)", SOURCE)
