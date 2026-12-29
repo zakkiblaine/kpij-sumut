@@ -3,18 +3,18 @@ from collections import Counter
 from pathlib import Path
 import openpyxl
 
-workbook = Path(r"D:/Hermes ai/V&V TAHUN 2026_FORMAT BA TK PUSAT - link.xlsx")
+workbook = Path(r"D:/Hermes ai/V&V TAHUN 2026_FORMAT BA TK PUSAT - Sumut ref.3.xlsx")
 output = Path(r"D:/Hermes ai/web-kemantapan/bridge-coordinates.js")
 book = openpyxl.load_workbook(workbook, read_only=True, data_only=True)
 sheet = book["DATABASE >= 2 Meter"]
-headers = [sheet.cell(7, col).value for col in range(1, 67)]
-assert headers[7] == "No Jembatan" and headers[64] == "Latitude" and headers[65] == "Longitude", (headers[7], headers[64:66])
+headers = {str(sheet.cell(7, col).value or "").strip(): col - 1 for col in range(1, sheet.max_column + 1)}
+bridge_col, lat_col, lon_col = headers["No Jembatan"], headers["Latitude"], headers["Longitude"]
 coords = {}
 invalid = []
 duplicates = Counter()
 rows = 0
-for row in sheet.iter_rows(min_row=8, min_col=1, max_col=66, values_only=True):
-    bridge_no, lat, lon = row[7], row[64], row[65]
+for row in sheet.iter_rows(min_row=8, values_only=True):
+    bridge_no, lat, lon = row[bridge_col], row[lat_col], row[lon_col]
     if not bridge_no:
         continue
     rows += 1

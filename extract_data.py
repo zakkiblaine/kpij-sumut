@@ -63,26 +63,35 @@ for sheet_name, target_field in [("IRI SEM 2 26", "iri"), ("PCI 2026 100", "pci"
         record[target_field] = row[metric_col] if metric_col is not None else None
 segments = sorted(segments_by_key.values(), key=lambda item: (item["from"] or 0, item["lane"]))
 
-bridge_path = r"D:/Hermes ai/V&V TAHUN 2026_FORMAT BA TK PUSAT - link.xlsx"
+bridge_path = r"D:/Hermes ai/V&V TAHUN 2026_FORMAT BA TK PUSAT - Sumut ref.3.xlsx"
 bridge_wb = openpyxl.load_workbook(bridge_path, read_only=True, data_only=True)
 bridge_sheet = bridge_wb["DATABASE >= 2 Meter"]
+bridge_headers = {str(bridge_sheet.cell(7, col).value or "").strip(): col - 1 for col in range(1, bridge_sheet.max_column + 1)}
+bridge_fields = {
+    "id": bridge_headers["ID Jembatan"], "link": bridge_headers["Kode Ruas"],
+    "roadName": bridge_headers["Nama Ruas"], "no": bridge_headers["No Jembatan"],
+    "name": bridge_headers["Nama Jembatan"], "ppk": bridge_headers["Nama Kode PPK"],
+    "length": bridge_headers["Panjang"], "width": bridge_headers["Lebar Jembatan"],
+    "type": bridge_headers["Tipe Bangunan Atas"], "year": bridge_headers["Tahun Bangun"],
+    "nk": bridge_headers["NK 1.000 Jembatan (JBT) 2026"],
+}
 nk_groups = {nk: {"nk": nk, "count": 0, "length": 0.0} for nk in range(6)}
 bridge_records = []
 for row in bridge_sheet.iter_rows(min_row=8, values_only=True):
-    bridge_id = row[1] if len(row) > 1 else None
-    length = row[25] if len(row) > 25 else None
-    nk = row[58] if len(row) > 58 else None  # Excel column BG
-    if not bridge_id or not isinstance(nk, (int, float)) or isinstance(nk, bool) or int(nk) != nk or int(nk) not in nk_groups:
+    bridge_id = row[bridge_fields["id"]] if len(row) > bridge_fields["id"] else None
+    length = row[bridge_fields["length"]] if len(row) > bridge_fields["length"] else None
+    raw_nk = row[bridge_fields["nk"]] if len(row) > bridge_fields["nk"] else None
+    if not bridge_id or not isinstance(raw_nk, (int, float)) or isinstance(raw_nk, bool) or int(raw_nk) != raw_nk or int(raw_nk) not in nk_groups:
         continue
-    nk = int(nk)
+    nk = int(raw_nk)
     nk_groups[nk]["count"] += 1
     nk_groups[nk]["length"] += number(length)
-    bridge_records.append({"link": str(row[4]).strip(), "roadName": str(row[5] or "").strip(), "no": row[7], "name": str(row[12] or "").strip(), "pjn": str(row[22] or "").strip(), "ppk": str(row[23] or "").strip(), "length": number(length), "width": number(row[30] if len(row)>30 else None), "type": str(row[42] or "").strip(), "year": row[45], "nk": nk})
+    bridge_records.append({"link": str(row[bridge_fields["link"]]).strip(), "roadName": str(row[bridge_fields["roadName"]] or "").strip(), "no": row[bridge_fields["no"]], "name": str(row[bridge_fields["name"]] or "").strip(), "ppk": str(row[bridge_fields["ppk"]] or "").strip(), "length": number(length), "width": number(row[bridge_fields["width"]]), "type": str(row[bridge_fields["type"]] or "").strip(), "year": row[bridge_fields["year"]], "nk": nk})
 nk_values = [nk_groups[nk] for nk in range(6)]
 mantap_count = sum(nk_groups[nk]["count"] for nk in (0, 1, 2))
 not_mantap_count = sum(nk_groups[nk]["count"] for nk in (3, 4, 5))
 bridge_summary = {
-    "source": "V&V TAHUN 2026_FORMAT BA TK PUSAT - link.xlsx · DATABASE >= 2 Meter · BG",
+    "source": "V&V TAHUN 2026_FORMAT BA TK PUSAT - Sumut ref.3.xlsx · DATABASE >= 2 Meter · NK 1.000 Jembatan (JBT) 2026",
     "total": sum(group["count"] for group in nk_values),
     "totalLength": sum(group["length"] for group in nk_values),
     "mantap": mantap_count,
